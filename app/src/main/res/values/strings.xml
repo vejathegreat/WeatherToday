@@ -1,12 +1,52 @@
 <resources>
     <string name="app_name">WeatherToday</string>
-    <string name="location_permission_title">Location Permission Required</string>
-    <string name="location_permission_message">The app needs access to your location to provide accurate weather information.</string>
-    <string name="retry_permission_title">Permission Required</string>
-    <string name="retry_permission_message">The app needs location permission to fetch weather data. Please grant permission to continue.</string>
-    <string name="retry">Retry</string>
-    <string name="cancel">Cancel</string>
-    <string name="allow">Allow</string>
-    <string name="deny">Deny</string>
-    <string name="grant_permission">Grant Permission</string>
+    <string name="app_title">Weather Today</string>
+
+    <string name="search_city">Search for a city</string>
+    <string name="current_location">Current location</string>
+    <string name="no_cities_found">No cities found for “%1$s”</string>
+    <string name="back">Back</string>
+    <string name="clear">Clear</string>
+    <string name="switch_to_fahrenheit">Celsius. Switch to Fahrenheit</string>
+    <string name="switch_to_celsius">Fahrenheit. Switch to Celsius</string>
+
+    <string name="feels_like">Feels like %1$s</string>
+    <string name="next_24_hours">Next 24 hours</string>
+    <string name="next_5_days">Next 5 days</string>
+    <string name="today">Today</string>
+    <string name="daylight">Daylight</string>
+    <string name="sunrise">Sunrise %1$s</string>
+    <string name="sunset">Sunset %1$s</string>
+    <string name="wind">Wind</string>
+    <string name="humidity">Humidity</string>
+    <string name="visibility">Visibility</string>
+    <string name="pressure">Pressure</string>
+    <string name="kilometres_per_hour">%1$d km/h</string>
+    <string name="miles_per_hour">%1$d mph</string>
+    <string name="kilometres">%1$d km</string>
+    <string name="miles">%1$d mi</string>
+    <string name="hectopascals">%1$d hPa</string>
+    <string name="not_available">–</string>
+
+    <string name="condition_clear">Clear</string>
+    <string name="condition_clouds">Cloudy</string>
+    <string name="condition_rain">Rain</string>
+    <string name="condition_thunderstorm">Thunderstorm</string>
+    <string name="condition_snow">Snow</string>
+    <string name="condition_mist">Mist</string>
+
+    <string name="showing_weather_from">Showing weather from %1$s</string>
+    <string name="try_again">Try again</string>
+    <string name="allow_location">Allow location</string>
+    <string name="open_settings">Open settings</string>
+    <string name="error_permission_title">Location is off for this app</string>
+    <string name="error_permission_message">Allow location to see the weather where you are, or search for a city instead.</string>
+    <string name="error_location_title">Can’t find your location</string>
+    <string name="error_location_message">Check that location is turned on for your phone, or search for a city instead.</string>
+    <string name="error_offline_title">You’re offline</string>
+    <string name="error_offline_message">Check your internet connection and try again.</string>
+    <string name="error_key_title">Weather service key not accepted</string>
+    <string name="error_key_message">The OpenWeatherMap API key is missing, wrong or not active yet. Set weatherApiKey in local.properties and rebuild the app.</string>
+    <string name="error_service_title">Weather service unavailable</string>
+    <string name="error_service_message">Something went wrong at the weather service. Try again in a few minutes.</string>
 </resources>

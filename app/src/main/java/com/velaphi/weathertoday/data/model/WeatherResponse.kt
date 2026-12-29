@@ -7,7 +7,7 @@ data class WeatherResponse(
     @SerializedName("weather") val weather: List<Weather>,
     @SerializedName("base") val base: String,
     @SerializedName("main") val main: Main,
-    @SerializedName("visibility") val visibility: Int,
+    @SerializedName("visibility") val visibility: Int?,
     @SerializedName("wind") val wind: Wind,
     @SerializedName("clouds") val clouds: Clouds,
     @SerializedName("dt") val dt: Long,

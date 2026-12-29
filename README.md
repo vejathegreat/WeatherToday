@@ -1,149 +1,96 @@
 # 🌤️ Weather Today
 
-**Weather Today** is a modern Android weather app built with **Jetpack Compose**, offering real-time weather updates based on your current location. Designed with a beautiful **Material 3 UI**, it seamlessly handles location permissions, network connectivity, and weather data updates.
+**Weather Today** is an Android weather app built with **Jetpack Compose**. It shows the current weather and forecast for where you are, or for any city you search for.
 
----
+| Clear | Snow | Rain | Night |
+|---|---|---|---|
+| <img src="docs/screenshots/cape-town.png" width="200" alt="Clear sky in Cape Town"> | <img src="docs/screenshots/quebec.png" width="200" alt="Snow in Quebec"> | <img src="docs/screenshots/quito.png" width="200" alt="Light rain in Quito"> | <img src="docs/screenshots/tokyo.png" width="200" alt="Clear night in Tokyo"> |
+
+| Fog | Clouds | Details | Search |
+|---|---|---|---|
+| <img src="docs/screenshots/yakutsk.png" width="200" alt="Fog in Yakutsk"> | <img src="docs/screenshots/kinshasa.png" width="200" alt="Scattered clouds in Kinshasa"> | <img src="docs/screenshots/cape-town-details.png" width="200" alt="Forecast, daylight and details"> | <img src="docs/screenshots/search.png" width="200" alt="City search"> |
 
 ## ✨ Features
 
-- 🔄 Real-time weather information  
-- 📍 Location-based weather updates  
-- 🌐 Network connectivity awareness  
-- 🎨 Modern Material 3 UI  
-- 🔐 Permission handling with user feedback  
-- ♻️ Automatic data refresh
+- 📍 Weather for your location or a city you search for
+- 🕒 Forecast for the next 24 hours and 5 days
+- 📴 The last weather stays available offline, labelled with its time
+- 🌡️ °C / °F, remembered between launches
+- 🌅 Sunrise, sunset, wind, humidity, visibility and pressure
+- 🎨 A sky that follows the weather and the time of day
+- 🔄 Pull to refresh
 
-## Designs
-
-![Screenshot 2025-05-16 at 22 24 29](https://github.com/user-attachments/assets/5bc5ced4-4cfa-4b88-86b3-7348b49a9e12)
-
-
----
-
-## 🛠️ Technologies & Libraries
-
-### 📱 Android Architecture
-- **Jetpack Compose** – Modern declarative UI toolkit  
-- **ViewModel** – Lifecycle-aware state management  
-- **Kotlin Coroutines** – Asynchronous programming  
-- **Flow** – Reactive data streams  
-- **Hilt** – Dependency injection  
-
-### 🌐 Networking
-- **Retrofit** (2.9.0) – Type-safe HTTP client  
-- **OkHttp** (4.12.0) – Low-level HTTP client  
-- **Gson** – JSON serialization/deserialization  
-- **OpenWeatherMap API** – Weather data provider  
-
-### 📍 Location Services
-- **Google Play Services Location** (21.0.1) – Location access  
-- **Accompanist Permissions** (0.32.0) – Runtime permission management  
-
-### 🧪 Testing
-- **JUnit** (4.13.2) – Unit testing framework  
-- **MockK** (1.13.8) – Kotlin mocking library  
-- **Turbine** (1.0.0) – Flow testing  
-- **Truth** (1.1.5) – Fluent assertions  
-- **Coroutines Test** (1.7.3) – Coroutine testing tools  
-- **AndroidX Test** – Android testing support  
-
-### 🖼️ UI & Media
-- **Material 3** – Modern design system  
-- **Coil** – Fast image loading for Compose  
-
----
-
-## 📁 Project Structure
-
-Follows the **MVVM** architecture with clean architecture principles:
-
-```
-app/
-├── data/
-│   ├── api/         # Retrofit interfaces and network configuration
-│   ├── di/          # Dependency injection setup
-│   ├── location/    # Location services and permissions
-│   ├── model/       # Data models (DTOs)
-│   ├── repository/  # Data source implementations
-│   └── utils/       # Utility classes and helpers
-├── domain/
-│   └── usecase/     # Application business logic
-└── presentation/
-    ├── viewmodel/   # ViewModels for UI state management
-    └── ui/          # UI screens, components, themes
-```
-
----
-
-## ⚙️ Setup Instructions
+## ⚙️ Setup
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/your-username/weather-today.git
+   git clone https://github.com/vejathegreat/WeatherToday.git
    ```
 
-2. **Add your OpenWeatherMap API key** in `local.properties`:
+2. **Add your [OpenWeatherMap API key](https://home.openweathermap.org/api_keys)** to `local.properties` in the root of the project:
    ```properties
-   WEATHER_API_KEY=your_api_key_here
+   weatherApiKey=your_api_key_here
    ```
+   The app builds without a key, but shows a message instead of weather. A new key can take a while to become active.
 
 3. **Build and run** the project in Android Studio.
 
----
+## 🏛️ Architecture
 
-## ⚠️ Build Note
+The app uses **MVI** (Model–View–Intent), with **Koin** for dependency injection:
 
-> 🧩 **Important:**  
-> For this project to build successfully, you **must** add your OpenWeatherMap API key to the `local.properties` file at the root of your project:
-
-```properties
-WEATHER_API_KEY=your_api_key_here
+```
+            WeatherIntent                 WeatherChange
+WeatherScreen ─────────▶ WeatherViewModel ─────────▶ reduce()
+      ▲                        │                         │
+      │                        └──▶ WeatherEffect        │
+      └───────────────── WeatherUiState ◀────────────────┘
 ```
 
----
+- `WeatherUiState` is everything the screen shows, in one immutable object.
+- `WeatherIntent` is what the user did. `onIntent()` is the only way into the ViewModel.
+- `reduce()` is a pure function, and the only place that creates a new state.
+- `WeatherEffect` is for things that happen once, such as the permission dialog.
 
-## 🔐 Required Permissions
-
-The following permissions are used in `AndroidManifest.xml`:
-
-```xml
-<!-- Internet access -->
-<uses-permission android:name="android.permission.INTERNET" />
-<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-
-<!-- Location access -->
-<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-<uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
-<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+```
+com.velaphi.weathertoday/
+├── data/
+│   ├── api/          # Retrofit interface
+│   ├── local/        # Saved city, unit and weather (DataStore)
+│   ├── location/     # Device location
+│   ├── mapper/       # API responses → domain models
+│   ├── model/        # API responses
+│   └── repository/
+├── di/               # Koin module
+├── domain/           # Models, interfaces and use case
+├── presentation/     # MVI contract, reducer and ViewModel
+└── ui/               # Compose screens and theme
 ```
 
----
+## 🛠️ Libraries
 
-## 🌍 API Reference
+Jetpack Compose with Material 3, Koin, Kotlin Coroutines and Flow, Retrofit, OkHttp, Gson, DataStore and Google Play Services Location. Tests use JUnit, MockK, Turbine and Compose UI Test. Versions are in [`libs.versions.toml`](gradle/libs.versions.toml).
 
-Weather data is fetched from the [OpenWeatherMap API](https://openweathermap.org/api):
+## 🧪 Tests
 
-**Endpoint:**
+```bash
+./gradlew testDebugUnitTest          # unit tests
+./gradlew connectedDebugAndroidTest  # UI tests, on a device or emulator
 ```
-GET /weather
-```
 
-**Parameters:**
-- `lat` – Latitude  
-- `lon` – Longitude  
-- `appid` – Your API key  
-- `units` – Measurement units (`metric`, `imperial`, etc.)
+## 🔐 Permissions
 
----
+- `INTERNET` to load the weather
+- `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` for the weather where you are. Approximate location is enough, and searching for a city needs neither.
+
+## 🌍 API
+
+Data comes from [OpenWeatherMap](https://openweathermap.org/api): `/data/2.5/weather`, `/data/2.5/forecast` and `/geo/1.0/direct`.
 
 ## 🤝 Contributing
 
-Contributions are welcome!  
-Feel free to [open an issue](https://github.com/your-username/weather-today/issues) or submit a pull request for new features or bug fixes.
-
----
+Contributions are welcome! Feel free to [open an issue](https://github.com/vejathegreat/WeatherToday/issues) or submit a pull request.
 
 ## 📄 License
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the MIT License.
