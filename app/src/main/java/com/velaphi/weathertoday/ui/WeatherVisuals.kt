@@ -9,27 +9,19 @@ import androidx.compose.material.icons.rounded.Thunderstorm
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.velaphi.weathertoday.R
 import com.velaphi.weathertoday.domain.model.Condition
-import com.velaphi.weathertoday.ui.theme.NightBlue
+import com.velaphi.weathertoday.domain.model.Feel
+import com.velaphi.weathertoday.domain.model.HumidityLevel
+import com.velaphi.weathertoday.domain.model.Note
+import com.velaphi.weathertoday.domain.model.PressureLevel
+import com.velaphi.weathertoday.domain.model.Tip
+import com.velaphi.weathertoday.domain.model.VisibilityLevel
+import com.velaphi.weathertoday.domain.model.WindLevel
+import com.velaphi.weathertoday.ui.theme.Marigold
+import com.velaphi.weathertoday.ui.theme.Paper
 import com.velaphi.weathertoday.ui.theme.RainBlue
-import com.velaphi.weathertoday.ui.theme.SunYellow
-
-/** Top and bottom of the sky. All are dark enough for white text. */
-fun skyColors(condition: Condition, isNight: Boolean): Pair<Color, Color> {
-    if (condition == Condition.Clear && isNight) return NightBlue to Color(0xFF2A2F5E)
-    val (top, bottom) = when (condition) {
-        Condition.Clear -> Color(0xFF0F4C8A) to Color(0xFF2E77AE)
-        Condition.Clouds -> Color(0xFF3E5368) to Color(0xFF5A7084)
-        Condition.Rain -> Color(0xFF22384C) to Color(0xFF43617A)
-        Condition.Thunderstorm -> Color(0xFF1E1B33) to Color(0xFF443E66)
-        Condition.Snow -> Color(0xFF3F6186) to Color(0xFF587592)
-        Condition.Mist -> Color(0xFF4A5560) to Color(0xFF66727C)
-    }
-    return if (isNight) lerp(top, NightBlue, 0.55f) to lerp(bottom, NightBlue, 0.55f) else top to bottom
-}
 
 fun Condition.icon(isNight: Boolean = false): ImageVector = when (this) {
     Condition.Clear -> if (isNight) Icons.Rounded.Bedtime else Icons.Rounded.WbSunny
@@ -41,10 +33,10 @@ fun Condition.icon(isNight: Boolean = false): ImageVector = when (this) {
 }
 
 fun Condition.tint(isNight: Boolean = false): Color = when (this) {
-    Condition.Clear -> if (isNight) Color.White else SunYellow
+    Condition.Clear -> if (isNight) Paper else Marigold
     Condition.Rain -> RainBlue
-    Condition.Thunderstorm -> SunYellow
-    else -> Color.White
+    Condition.Thunderstorm -> Marigold
+    else -> Paper
 }
 
 @StringRes
@@ -55,4 +47,70 @@ fun Condition.label(): Int = when (this) {
     Condition.Thunderstorm -> R.string.condition_thunderstorm
     Condition.Snow -> R.string.condition_snow
     Condition.Mist -> R.string.condition_mist
+}
+
+@StringRes
+fun Feel.label(): Int = when (this) {
+    Feel.Freezing -> R.string.feel_freezing
+    Feel.Cold -> R.string.feel_cold
+    Feel.Cool -> R.string.feel_cool
+    Feel.Mild -> R.string.feel_mild
+    Feel.Warm -> R.string.feel_warm
+    Feel.Hot -> R.string.feel_hot
+}
+
+@StringRes
+fun Note.label(): Int = when (this) {
+    Note.Sunny -> R.string.note_sunny
+    Note.Clear -> R.string.note_clear
+    Note.Cloudy -> R.string.note_cloudy
+    Note.Windy -> R.string.note_windy
+    Note.Wet -> R.string.note_wet
+    Note.Stormy -> R.string.note_stormy
+    Note.Snowy -> R.string.note_snowy
+    Note.Misty -> R.string.note_misty
+}
+
+@StringRes
+fun Tip.label(): Int = when (this) {
+    Tip.StayInside -> R.string.tip_stay_inside
+    Tip.WrapUp -> R.string.tip_wrap_up
+    Tip.WarmRaincoat -> R.string.tip_warm_raincoat
+    Tip.Raincoat -> R.string.tip_raincoat
+    Tip.Umbrella -> R.string.tip_umbrella
+    Tip.TakeCareOnRoads -> R.string.tip_take_care_on_roads
+    Tip.WarmCoat -> R.string.tip_warm_coat
+    Tip.Jacket -> R.string.tip_jacket
+    Tip.LightLayer -> R.string.tip_light_layer
+    Tip.ShortSleeves -> R.string.tip_short_sleeves
+    Tip.KeepCool -> R.string.tip_keep_cool
+}
+
+@StringRes
+fun WindLevel.label(): Int = when (this) {
+    WindLevel.Calm -> R.string.wind_calm
+    WindLevel.Breezy -> R.string.wind_breezy
+    WindLevel.Windy -> R.string.wind_windy
+    WindLevel.Strong -> R.string.wind_strong
+}
+
+@StringRes
+fun HumidityLevel.label(): Int = when (this) {
+    HumidityLevel.Dry -> R.string.humidity_dry
+    HumidityLevel.Comfortable -> R.string.humidity_comfortable
+    HumidityLevel.Humid -> R.string.humidity_humid
+}
+
+@StringRes
+fun VisibilityLevel.label(): Int = when (this) {
+    VisibilityLevel.Poor -> R.string.visibility_poor
+    VisibilityLevel.Hazy -> R.string.visibility_hazy
+    VisibilityLevel.Clear -> R.string.visibility_clear
+}
+
+@StringRes
+fun PressureLevel.label(): Int = when (this) {
+    PressureLevel.Low -> R.string.pressure_low
+    PressureLevel.Normal -> R.string.pressure_normal
+    PressureLevel.High -> R.string.pressure_high
 }

@@ -42,15 +42,20 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import com.velaphi.weathertoday.R
+import com.velaphi.weathertoday.domain.model.Condition
 import com.velaphi.weathertoday.presentation.SearchState
 import com.velaphi.weathertoday.presentation.WeatherIntent
+import com.velaphi.weathertoday.ui.landscape.paperHills
+import com.velaphi.weathertoday.ui.landscape.paperPalette
 
 @Composable
 fun SearchScreen(search: SearchState, onIntent: (WeatherIntent) -> Unit) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    val night = remember { paperPalette(Condition.Clear, isNight = true, isGolden = false) }
+    Surface(Modifier.fillMaxSize().paperHills(night, hasStars = false), color = Color.Transparent) {
         Column(Modifier.safeDrawingPadding().imePadding()) {
             SearchField(search.query, onIntent)
             if (search.isSearching) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -92,7 +97,9 @@ private fun SearchField(query: String, onIntent: (WeatherIntent) -> Unit) {
     TextField(
         value = field,
         onValueChange = ::update,
-        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+        modifier = Modifier.fillMaxWidth().padding(16.dp).focusRequester(focusRequester),
+        shape = RoundedCornerShape(28.dp),
+        textStyle = MaterialTheme.typography.titleLarge,
         placeholder = { Text(stringResource(R.string.search_city)) },
         leadingIcon = {
             IconButton(onClick = { onIntent(WeatherIntent.CloseSearch) }) {
@@ -113,8 +120,10 @@ private fun SearchField(query: String, onIntent: (WeatherIntent) -> Unit) {
         ),
         keyboardActions = KeyboardActions(onSearch = { onIntent(WeatherIntent.RetrySearch) }),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = Color.Transparent
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent
         )
     )
 }
@@ -122,9 +131,9 @@ private fun SearchField(query: String, onIntent: (WeatherIntent) -> Unit) {
 @Composable
 private fun PlaceItem(icon: ImageVector, title: String, subtitle: String?, onClick: () -> Unit) {
     ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = subtitle?.let { { Text(it) } },
-        leadingContent = { Icon(icon, contentDescription = null) },
+        headlineContent = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        supportingContent = subtitle?.let { { Text(it, style = MaterialTheme.typography.bodyLarge) } },
+        leadingContent = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick)
     )
@@ -138,8 +147,8 @@ private fun SearchMessage(search: SearchState, onIntent: (WeatherIntent) -> Unit
             stringResource(R.string.no_cities_found, search.query.trim())
         else -> return
     }
-    Column(Modifier.padding(16.dp)) {
-        Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
+        Text(message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (search.error != null) {
             TextButton(onClick = { onIntent(WeatherIntent.RetrySearch) }) {
                 Text(stringResource(R.string.try_again))

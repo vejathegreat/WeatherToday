@@ -1,9 +1,8 @@
 package com.velaphi.weathertoday.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +21,6 @@ import androidx.compose.material.icons.rounded.LocationOff
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -31,14 +29,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -46,12 +50,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import com.velaphi.weathertoday.R
 import com.velaphi.weathertoday.domain.model.Condition
 import com.velaphi.weathertoday.domain.model.TemperatureUnit
 import com.velaphi.weathertoday.domain.model.WeatherError
 import com.velaphi.weathertoday.presentation.WeatherIntent
 import com.velaphi.weathertoday.presentation.WeatherUiState
+import com.velaphi.weathertoday.ui.landscape.Ridge
+import com.velaphi.weathertoday.ui.landscape.animatedPalette
+import com.velaphi.weathertoday.ui.landscape.paperHills
+import com.velaphi.weathertoday.ui.landscape.paperPalette
 
 @Composable
 fun WeatherScreen(state: WeatherUiState, onIntent: (WeatherIntent) -> Unit) {
@@ -66,55 +75,63 @@ fun WeatherScreen(state: WeatherUiState, onIntent: (WeatherIntent) -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ForecastScreen(state: WeatherUiState, onIntent: (WeatherIntent) -> Unit) {
-    val current = state.report?.current
-    val (skyTop, skyBottom) = skyColors(
-        condition = current?.condition ?: Condition.Clear,
-        isNight = current?.isNight ?: true
+    val report = state.report
+    val ridge = remember(report) { report?.let(::Ridge) }
+    var lookAhead by rememberSaveable(report?.placeName, report?.fetchedAt) { mutableStateOf<Float?>(null) }
+    val moment = remember(ridge, lookAhead) { ridge?.momentAt(lookAhead ?: 0f) }
+    val palette = animatedPalette(
+        paperPalette(
+            condition = moment?.condition ?: Condition.Clear,
+            isNight = moment?.isNight ?: true,
+            isGolden = moment?.isGolden ?: false
+        )
     )
-    val top by animateColorAsState(skyTop, tween(900), label = "sky top")
-    val bottom by animateColorAsState(skyBottom, tween(900), label = "sky bottom")
+    StatusBarIcons(isDark = palette.sky.luminance() > 0.4f)
 
     Scaffold(
-        modifier = Modifier.background(Brush.verticalGradient(listOf(top, bottom))),
+        modifier = if (report == null) Modifier.paperHills(palette) else Modifier.background(palette.sky),
         containerColor = Color.Transparent,
-        contentColor = Color.White,
+        contentColor = palette.ink,
         topBar = {
-            CenterAlignedTopAppBar(
+            TopAppBar(
                 title = {
                     Text(
-                        text = state.report?.placeName ?: state.city?.name
-                            ?: stringResource(R.string.app_title),
+                        text = report?.placeName ?: state.city?.name ?: stringResource(R.string.app_title),
+                        style = MaterialTheme.typography.headlineSmall,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 8.dp)
                     )
                 },
-                navigationIcon = { UnitButton(state.unit, onIntent) },
                 actions = {
+                    UnitButton(state.unit, palette.ink, onIntent)
                     IconButton(onClick = { onIntent(WeatherIntent.OpenSearch) }) {
-                        Icon(Icons.Rounded.Search, stringResource(R.string.search_city))
+                        Icon(Icons.Rounded.Search, stringResource(R.string.search_city), Modifier.size(28.dp))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                    actionIconContentColor = Color.White
+                    titleContentColor = palette.ink,
+                    actionIconContentColor = palette.ink
                 )
             )
         }
     ) { padding ->
         when {
-            state.report != null -> PullToRefreshBox(
+            report != null && ridge != null && moment != null -> PullToRefreshBox(
                 isRefreshing = state.isLoading,
                 onRefresh = { onIntent(WeatherIntent.Refresh) },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = padding.calculateTopPadding())
+                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())
             ) {
                 WeatherContent(
-                    report = state.report,
+                    report = report,
+                    ridge = ridge,
+                    lookAhead = lookAhead,
+                    moment = moment,
+                    palette = palette,
                     unit = state.unit,
                     error = state.error,
+                    onLookAhead = { lookAhead = it },
                     onErrorAction = { onIntent(state.error.action()) },
                     bottomPadding = padding.calculateBottomPadding()
                 )
@@ -123,14 +140,25 @@ private fun ForecastScreen(state: WeatherUiState, onIntent: (WeatherIntent) -> U
             state.error != null -> ErrorContent(state, onIntent, Modifier.padding(padding))
 
             else -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
-                CircularProgressIndicator(color = Color.White)
+                CircularProgressIndicator(color = palette.ink)
             }
         }
     }
 }
 
+/** Dark icons for a light sky, light icons for a dark one. */
 @Composable
-private fun UnitButton(unit: TemperatureUnit, onIntent: (WeatherIntent) -> Unit) {
+private fun StatusBarIcons(isDark: Boolean) {
+    val window = LocalActivity.current?.window ?: return
+    DisposableEffect(window, isDark) {
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        bars.isAppearanceLightStatusBars = isDark
+        onDispose { bars.isAppearanceLightStatusBars = false }
+    }
+}
+
+@Composable
+private fun UnitButton(unit: TemperatureUnit, color: Color, onIntent: (WeatherIntent) -> Unit) {
     val isCelsius = unit == TemperatureUnit.Celsius
     val other = if (isCelsius) TemperatureUnit.Fahrenheit else TemperatureUnit.Celsius
     val description = stringResource(
@@ -142,8 +170,8 @@ private fun UnitButton(unit: TemperatureUnit, onIntent: (WeatherIntent) -> Unit)
     ) {
         Text(
             text = if (isCelsius) "°C" else "°F",
-            color = Color.White,
-            style = MaterialTheme.typography.titleMedium
+            color = color,
+            style = MaterialTheme.typography.titleLarge
         )
     }
 }

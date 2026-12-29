@@ -1,24 +1,34 @@
 # 🌤️ Weather Today
 
-**Weather Today** is an Android weather app built with **Jetpack Compose**. It shows the current weather and forecast for where you are, or for any city you search for.
+**Weather Today** is an Android weather app drawn as a paper landscape, built with **Jetpack Compose**. The ridge of the hills *is* the temperature over the next 24 hours, so the picture is also the forecast.
 
-| Clear | Snow | Rain | Night |
+| Sunrise | Clear day | Looking ahead | Days and readings |
 |---|---|---|---|
-| <img src="docs/screenshots/cape-town.png" width="200" alt="Clear sky in Cape Town"> | <img src="docs/screenshots/quebec.png" width="200" alt="Snow in Quebec"> | <img src="docs/screenshots/quito.png" width="200" alt="Light rain in Quito"> | <img src="docs/screenshots/tokyo.png" width="200" alt="Clear night in Tokyo"> |
+| <img src="docs/screenshots/sunrise.png" width="200" alt="Sunrise in Brisbane at 24 degrees: pink and plum paper hills whose ridge rises to 38 degrees at 13:00"> | <img src="docs/screenshots/clear.png" width="200" alt="Clear day in Melbourne at 17 degrees, cool and sunny, with a red sun over green hills"> | <img src="docs/screenshots/ahead.png" width="200" alt="Handle slid along the hills to 02:25 tomorrow in Buenos Aires, showing a rainy night at 23 degrees"> | <img src="docs/screenshots/details.png" width="200" alt="Five days as small hills, the chosen day in words, and wind, humidity, visibility and pressure with their meaning"> |
 
-| Fog | Clouds | Details | Search |
+| Rain | Snow | Thunderstorm | Clear night |
 |---|---|---|---|
-| <img src="docs/screenshots/yakutsk.png" width="200" alt="Fog in Yakutsk"> | <img src="docs/screenshots/kinshasa.png" width="200" alt="Scattered clouds in Kinshasa"> | <img src="docs/screenshots/cape-town-details.png" width="200" alt="Forecast, daylight and details"> | <img src="docs/screenshots/search.png" width="200" alt="City search"> |
+| <img src="docs/screenshots/rain.png" width="200" alt="Rain in Quito at 19 degrees, with advice to take an umbrella"> | <img src="docs/screenshots/snow.png" width="200" alt="Snow in Quebec at minus 1 degree, with a snow-covered ridge"> | <img src="docs/screenshots/storm.png" width="200" alt="Thunderstorm at night in Kinshasa, with advice to stay inside"> | <img src="docs/screenshots/night.png" width="200" alt="Clear night in Cape Town with a crescent moon, stars and lit windows in a small house"> |
 
 ## ✨ Features
 
+- ⛰️ Slide along the hills to look ahead: the scene, temperature and advice change to that time
+- 💬 Plain advice, such as "Mild and wet. Take an umbrella."
+- 🎨 Its own paper colours for every kind of weather, for night, and for sunrise and sunset
+- 📅 The days ahead as small hills; tap one to read about it
+- 🔍 Wind, humidity, visibility and pressure, each with what it means
 - 📍 Weather for your location or a city you search for
-- 🕒 Forecast for the next 24 hours and 5 days
 - 📴 The last weather stays available offline, labelled with its time
 - 🌡️ °C / °F, remembered between launches
-- 🌅 Sunrise, sunset, wind, humidity, visibility and pressure
-- 🎨 A sky that follows the weather and the time of day
 - 🔄 Pull to refresh
+
+### For all ages
+
+- Bold numbers, and a text contrast of at least 4.5:1 in every palette, checked by a unit test
+- Works with large system text, and the hills are a slider for screen readers
+- No flashing, and no movement when the phone's animations are turned off
+
+The thinking behind the design is in [`docs/paper-landscape.md`](docs/paper-landscape.md).
 
 ## ⚙️ Setup
 
@@ -65,6 +75,7 @@ com.velaphi.weathertoday/
 ├── domain/           # Models, interfaces and use case
 ├── presentation/     # MVI contract, reducer and ViewModel
 └── ui/               # Compose screens and theme
+    └── landscape/    # The ridge, its colours and the drawing
 ```
 
 ## 🛠️ Libraries
