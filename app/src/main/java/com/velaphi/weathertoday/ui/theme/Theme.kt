@@ -3,19 +3,19 @@ package com.velaphi.weathertoday.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+
 
 /** One scheme for light and dark mode: the sky sets the mood, and its text is always white. */
 private val ColorScheme = darkColorScheme(
-    primary = SkyBlue,
+    primary = Marigold,
     onPrimary = NightBlue,
-    secondary = SunYellow,
+    secondary = Marigold,
     onSecondary = NightBlue,
     background = NightBlue,
-    onBackground = Color.White,
+    onBackground = Paper,
     surface = DeepBlue,
-    onSurface = Color.White,
-    onSurfaceVariant = Color.White.copy(alpha = 0.8f)
+    onSurface = Paper,
+    onSurfaceVariant = Paper.copy(alpha = 0.8f)
 )
 
 @Composable

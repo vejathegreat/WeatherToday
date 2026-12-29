@@ -1,429 +1,518 @@
 package com.velaphi.weathertoday.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.Compress
+import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.WbTwilight
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import com.velaphi.weathertoday.R
+import com.velaphi.weathertoday.domain.model.Advice
 import com.velaphi.weathertoday.domain.model.CurrentWeather
 import com.velaphi.weathertoday.domain.model.DailyForecast
-import com.velaphi.weathertoday.domain.model.HourlyForecast
 import com.velaphi.weathertoday.domain.model.TemperatureUnit
 import com.velaphi.weathertoday.domain.model.WeatherError
 import com.velaphi.weathertoday.domain.model.WeatherReport
-import com.velaphi.weathertoday.ui.theme.RainBlue
-import com.velaphi.weathertoday.ui.theme.SunYellow
-import kotlin.math.PI
-import kotlin.math.cos
+import com.velaphi.weathertoday.domain.model.advice
+import com.velaphi.weathertoday.domain.model.forecastAdvice
+import com.velaphi.weathertoday.domain.model.humidityLevel
+import com.velaphi.weathertoday.domain.model.pressureLevel
+import com.velaphi.weathertoday.domain.model.visibilityLevel
+import com.velaphi.weathertoday.domain.model.windLevel
+import com.velaphi.weathertoday.ui.landscape.GroundEdge
+import com.velaphi.weathertoday.ui.landscape.LandscapeScene
+import com.velaphi.weathertoday.ui.landscape.Moment
+import com.velaphi.weathertoday.ui.landscape.PaperPalette
+import com.velaphi.weathertoday.ui.landscape.Ridge
+import com.velaphi.weathertoday.ui.landscape.RidgeLabel
+import com.velaphi.weathertoday.ui.theme.Marigold
+import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
-private val CardShape = RoundedCornerShape(24.dp)
-private val CardColor = Color.Black.copy(alpha = 0.18f)
-private val Muted = Color.White.copy(alpha = 0.85f)
+private const val LARGE_TEXT = 1.3f
+private val MaxTextWidth = 640.dp
+private val SidePadding = 24.dp
 
+/**
+ * @param lookAhead the chosen place on the ridge from 0 to 1, or null for now
+ * @param moment the weather at that place, which the scene shows
+ */
 @Composable
 fun WeatherContent(
     report: WeatherReport,
+    ridge: Ridge,
+    lookAhead: Float?,
+    moment: Moment,
+    palette: PaperPalette,
     unit: TemperatureUnit,
     error: WeatherError?,
+    onLookAhead: (Float?) -> Unit,
     onErrorAction: () -> Unit,
     bottomPadding: Dp
 ) {
-    Box(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        contentAlignment = Alignment.TopCenter
-    ) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier
-                .widthIn(max = 640.dp)
-                .padding(horizontal = 16.dp)
-                .padding(bottom = bottomPadding + 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .background(palette.ground)
         ) {
-            if (error != null) StaleBanner(report, error, onErrorAction)
-            CurrentHeader(report, unit)
-            if (report.hourly.isNotEmpty()) HourlyCard(report, unit)
-            if (report.daily.isNotEmpty()) DailyCard(report, unit)
-            SunCard(report)
-            Details(report.current, unit)
+            Layer(palette.sky, palette.ink) {
+                if (error != null) StaleBanner(report, error, palette, onErrorAction)
+                if (lookAhead == null) Now(report, unit) else Later(report, moment, unit)
+            }
+            Scene(report, ridge, lookAhead, moment, palette, unit, onLookAhead)
+            if (ridge.canLookAhead) {
+                Layer(palette.ridge, palette.paper) {
+                    Readout(report, moment.takeIf { lookAhead != null }) { onLookAhead(null) }
+                }
+            }
+            GroundEdge(palette, moment.isNight, Modifier.fillMaxWidth().height(72.dp))
+            Layer(palette.ground, palette.paper) {
+                if (report.daily.isNotEmpty()) Days(report, unit, palette)
+                Readings(report, unit)
+                Spacer(Modifier.height(bottomPadding + 24.dp))
+            }
+        }
+    }
+}
+
+/** A full-width sheet of paper whose text stays at a readable width. */
+@Composable
+private fun Layer(
+    color: Color,
+    contentColor: Color,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Box(Modifier.fillMaxWidth().background(color), Alignment.TopCenter) {
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Column(
+                Modifier.widthIn(max = MaxTextWidth).fillMaxWidth().padding(horizontal = SidePadding),
+                content = content
+            )
         }
     }
 }
 
 @Composable
-private fun StaleBanner(report: WeatherReport, error: WeatherError, onAction: () -> Unit) {
+private fun StaleBanner(
+    report: WeatherReport,
+    error: WeatherError,
+    palette: PaperPalette,
+    onAction: () -> Unit
+) {
     val time = formatTime(report.fetchedAt, report.utcOffsetSeconds, "EEE HH:mm")
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(CardShape)
-            .background(Color.Black.copy(alpha = 0.35f))
-            .clickable(onClick = onAction)
+            .clip(RoundedCornerShape(16.dp))
+            .background(palette.ground)
+            .clickable(role = Role.Button, onClick = onAction)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(error.title()), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(error.title()), color = palette.paper, style = MaterialTheme.typography.titleMedium)
             Text(
                 text = stringResource(R.string.showing_weather_from, time),
-                style = MaterialTheme.typography.bodySmall,
-                color = Muted
+                color = palette.paper,
+                style = MaterialTheme.typography.bodyMedium
             )
         }
+        Spacer(Modifier.width(12.dp))
         Text(
             text = stringResource(
                 if (error == WeatherError.PermissionRequired) R.string.allow_location
                 else R.string.try_again
             ),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary
+            style = MaterialTheme.typography.titleMedium,
+            color = Marigold
         )
     }
 }
 
 @Composable
-private fun CurrentHeader(report: WeatherReport, unit: TemperatureUnit) {
+private fun Now(report: WeatherReport, unit: TemperatureUnit) {
     val current = report.current
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(
-            imageVector = current.condition.icon(current.isNight),
-            contentDescription = null,
-            tint = current.condition.tint(current.isNight),
-            modifier = Modifier.size(64.dp)
-        )
-        Text(
-            text = formatTemperature(current.temperature, unit),
-            fontSize = 104.sp,
-            lineHeight = 112.sp,
-            fontWeight = FontWeight.Thin
-        )
-        Text(
-            text = current.description.ifEmpty { stringResource(current.condition.label()) },
-            style = MaterialTheme.typography.titleLarge
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.feels_like, formatTemperature(current.feelsLike, unit)),
-            style = MaterialTheme.typography.bodyLarge,
-            color = Muted
-        )
+    val advice = report.advice()
+    val rain = advice.rainAt?.let {
+        stringResource(R.string.rain_likely, formatTime(it, report.utcOffsetSeconds, "HH:mm")) + " "
     }
+    Summary(
+        temperature = formatTemperature(current.temperature, unit),
+        first = current.description.ifEmpty { stringResource(current.condition.label()) },
+        second = stringResource(R.string.feels_like, formatTemperature(current.feelsLike, unit)),
+        advice = advice,
+        tip = rain.orEmpty() + stringResource(advice.tip.label())
+    )
+}
+
+/** The same as [Now], for the time chosen on the ridge. */
+@Composable
+private fun Later(report: WeatherReport, moment: Moment, unit: TemperatureUnit) {
+    val advice = with(moment) { forecastAdvice(temperature, condition, rainChance, isNight) }
+    Summary(
+        temperature = formatTemperature(moment.temperature, unit),
+        first = moment.dayAndTime(report),
+        second = stringResource(moment.condition.label()),
+        advice = advice,
+        tip = stringResource(advice.tip.label())
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Summary(temperature: String, first: String, second: String, advice: Advice, tip: String) {
+    // Already huge, so it grows only a little with the phone's text size.
+    val density = LocalDensity.current
+    val numberSize = with(density) { (88 * min(fontScale, LARGE_TEXT)).dp.toSp() }
+    Text(
+        text = temperature,
+        fontSize = numberSize,
+        lineHeight = numberSize * 1.05f,
+        letterSpacing = (-0.02).em,
+        fontWeight = FontWeight.Bold
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(first, style = MaterialTheme.typography.titleMedium)
+        Text(second, style = MaterialTheme.typography.titleMedium)
+    }
+    Spacer(Modifier.height(16.dp))
+    Text(
+        text = advice.headline(),
+        style = MaterialTheme.typography.headlineMedium,
+        modifier = Modifier.semantics { heading() }
+    )
+    // Always two lines, so that the hills stay put while a finger slides along them.
+    Text(tip, style = MaterialTheme.typography.titleLarge, minLines = 2)
 }
 
 @Composable
-private fun WeatherCard(
-    title: String,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
+private fun Advice.headline() =
+    stringResource(R.string.feel_and_note, stringResource(feel.label()), stringResource(note.label()))
+
+@Composable
+private fun Scene(
+    report: WeatherReport,
+    ridge: Ridge,
+    lookAhead: Float?,
+    moment: Moment,
+    palette: PaperPalette,
+    unit: TemperatureUnit,
+    onLookAhead: (Float?) -> Unit
 ) {
-    Column(
-        modifier = modifier.clip(CardShape).background(CardColor).padding(vertical = 16.dp)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = Muted,
-            modifier = Modifier
-                .padding(start = 20.dp, end = 20.dp, bottom = 12.dp)
-                .semantics { heading() }
-        )
-        content()
-    }
-}
-
-@Composable
-private fun HourlyCard(report: WeatherReport, unit: TemperatureUnit) {
-    WeatherCard(stringResource(R.string.next_24_hours), Modifier.fillMaxWidth()) {
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 12.dp)
-        ) {
-            items(report.hourly) { hour -> HourItem(hour, report.utcOffsetSeconds, unit) }
+    val now = stringResource(R.string.now)
+    val fontScale = LocalDensity.current.fontScale
+    val labels = remember(ridge, unit, now, fontScale) {
+        ridge.landmarks(minGap = if (fontScale > LARGE_TEXT) 0.35f else 0.18f).map { point ->
+            RidgeLabel(
+                fraction = ridge.fractionOf(point),
+                temperature = formatTemperature(point.temperature, unit),
+                time = if (point === ridge.points.first()) now else formatTime(point.time, report.utcOffsetSeconds, "HH:mm")
+            )
         }
     }
-}
-
-@Composable
-private fun HourItem(hour: HourlyForecast, utcOffset: Int, unit: TemperatureUnit) {
-    Column(
-        modifier = Modifier
-            .widthIn(min = 64.dp)
-            .padding(horizontal = 8.dp)
-            .semantics(mergeDescendants = true) {},
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Text(formatTime(hour.time, utcOffset, "HH:mm"), style = MaterialTheme.typography.bodyMedium)
-        Icon(
-            imageVector = hour.condition.icon(hour.isNight),
-            contentDescription = stringResource(hour.condition.label()),
-            tint = hour.condition.tint(hour.isNight)
-        )
-        Text(formatTemperature(hour.temperature, unit), style = MaterialTheme.typography.titleMedium)
-        RainChance(hour.rainChance)
+    val name = stringResource(R.string.next_24_hours)
+    val spoken = if (lookAhead == null) now else moment.describe(report, unit)
+    val slider = if (!ridge.canLookAhead) Modifier else Modifier.semantics {
+        contentDescription = name
+        stateDescription = spoken
+        progressBarRangeInfo = ProgressBarRangeInfo(lookAhead ?: 0f, 0f..1f, ridge.points.size - 2)
+        setProgress { onLookAhead(it.coerceIn(0f, 1f)); true }
     }
-}
-
-/** Keeps its height when there is no rain, so that neighbours stay aligned. */
-@Composable
-private fun RainChance(percent: Int, modifier: Modifier = Modifier) {
-    Text(
-        text = if (percent > 0) "$percent%" else "",
-        style = MaterialTheme.typography.labelMedium,
-        color = RainBlue,
-        textAlign = TextAlign.Center,
-        modifier = modifier
+    LandscapeScene(
+        ridge = ridge,
+        moment = moment,
+        fraction = lookAhead ?: 0f,
+        labels = labels,
+        palette = palette,
+        onLookAhead = onLookAhead,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(280.dp + 32.dp * (fontScale - 1).coerceAtLeast(0f))
+            .background(palette.sky)
+            .then(slider)
     )
 }
 
 @Composable
-private fun DailyCard(report: WeatherReport, unit: TemperatureUnit) {
-    val coldest = report.daily.minOf { it.low }
-    val warmest = report.daily.maxOf { it.high }
-    WeatherCard(stringResource(R.string.next_5_days), Modifier.fillMaxWidth()) {
-        report.daily.forEach { day ->
-            val name = if (isSameDay(day.time, report.fetchedAt, report.utcOffsetSeconds)) {
-                stringResource(R.string.today)
-            } else {
-                formatTime(day.time, report.utcOffsetSeconds, "EEE")
+private fun Moment.dayAndTime(report: WeatherReport): String {
+    val isToday = isSameDay(time, report.fetchedAt, report.utcOffsetSeconds)
+    return stringResource(if (isToday) R.string.today else R.string.tomorrow) + " " +
+        formatTime(time, report.utcOffsetSeconds, "HH:mm")
+}
+
+/** For example "Tomorrow 05:00: 17°, Clear, 10% chance of rain", for screen readers. */
+@Composable
+private fun Moment.describe(report: WeatherReport, unit: TemperatureUnit) = stringResource(
+    R.string.moment,
+    dayAndTime(report),
+    formatTemperature(temperature, unit),
+    stringResource(condition.label()),
+    rainChance
+)
+
+/** What the ridge says at the chosen time, or how to choose one. */
+@Composable
+private fun Readout(report: WeatherReport, chosen: Moment?, onBackToNow: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (chosen == null) {
+            Icon(Icons.Rounded.Swipe, contentDescription = null)
+            Spacer(Modifier.width(12.dp))
+            Text(stringResource(R.string.look_ahead_hint), style = MaterialTheme.typography.bodyLarge)
+        } else {
+            Text(
+                text = stringResource(R.string.moment_rain, chosen.dayAndTime(report), chosen.rainChance),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onBackToNow) {
+                Text(
+                    stringResource(R.string.back_to_now),
+                    color = Marigold,
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
-            DayRow(name, day, coldest, warmest, unit)
         }
     }
 }
 
 @Composable
-private fun DayRow(
-    name: String,
-    day: DailyForecast,
-    coldest: Double,
-    warmest: Double,
-    unit: TemperatureUnit
-) {
+private fun Title(text: String) = Text(
+    text = text,
+    style = MaterialTheme.typography.titleLarge,
+    modifier = Modifier.padding(top = 8.dp, bottom = 16.dp).semantics { heading() }
+)
+
+/** The days as small hills: the warmer the day, the taller the hill. */
+@Composable
+private fun Days(report: WeatherReport, unit: TemperatureUnit, palette: PaperPalette) {
+    var selected by rememberSaveable(report.placeName, report.fetchedAt) { mutableIntStateOf(0) }
+    val coldest = report.daily.minOf { it.high }
+    val span = (report.daily.maxOf { it.high } - coldest).coerceAtLeast(6.0)
+    val isLargeText = LocalDensity.current.fontScale > LARGE_TEXT
+
+    Title(stringResource(R.string.next_days))
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically
+            .then(if (isLargeText) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.Bottom
     ) {
-        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1)
-        RainChance(day.rainChance, Modifier.widthIn(min = 40.dp))
+        report.daily.forEachIndexed { index, day ->
+            DayHill(
+                name = day.name(report, "EEE"),
+                day = day,
+                rise = 36.dp * ((day.high - coldest) / span).toFloat(),
+                isSelected = index == selected,
+                unit = unit,
+                palette = palette,
+                onClick = { selected = index },
+                modifier = if (isLargeText) Modifier.widthIn(min = 104.dp) else Modifier.weight(1f)
+            )
+        }
+    }
+    report.daily.getOrNull(selected)?.let { DayInWords(it, it.name(report, "EEEE"), unit) }
+}
+
+@Composable
+private fun DailyForecast.name(report: WeatherReport, pattern: String) =
+    if (isSameDay(time, report.fetchedAt, report.utcOffsetSeconds)) stringResource(R.string.today)
+    else formatTime(time, report.utcOffsetSeconds, pattern)
+
+@Composable
+private fun DayHill(
+    name: String,
+    day: DailyForecast,
+    rise: Dp,
+    isSelected: Boolean,
+    unit: TemperatureUnit,
+    palette: PaperPalette,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val color = if (isSelected) palette.ridge else lerp(palette.ground, palette.ridge, 0.35f)
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
+            .background(color)
+            .selectable(isSelected, role = Role.Tab, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Spacer(Modifier.height(16.dp))
         Icon(
             imageVector = day.condition.icon(),
             contentDescription = stringResource(day.condition.label()),
-            tint = day.condition.tint()
+            tint = day.condition.tint(),
+            modifier = Modifier.size(28.dp)
         )
-        Text(
-            text = formatTemperature(day.low, unit),
-            color = Muted,
-            textAlign = TextAlign.End,
-            modifier = Modifier.widthIn(min = 48.dp)
-        )
-        Spacer(Modifier.width(10.dp))
-        TemperatureRange(day, coldest, warmest, Modifier.weight(1.2f))
-        Text(
-            text = formatTemperature(day.high, unit),
-            textAlign = TextAlign.End,
-            modifier = Modifier.widthIn(min = 44.dp)
-        )
-    }
-}
-
-/** Shows where a day's temperatures lie between the coldest and warmest of all days. */
-@Composable
-private fun TemperatureRange(
-    day: DailyForecast,
-    coldest: Double,
-    warmest: Double,
-    modifier: Modifier = Modifier
-) {
-    val span = (warmest - coldest).coerceAtLeast(1.0)
-    val start = ((day.low - coldest) / span).toFloat()
-    val end = ((day.high - coldest) / span).toFloat()
-    Canvas(modifier.height(6.dp)) {
-        val y = size.height / 2
-        val inset = size.height / 2
-        val width = size.width - size.height
-        fun line(color: Color, from: Float, to: Float) = drawLine(
-            color, Offset(inset + width * from, y), Offset(inset + width * to, y),
-            strokeWidth = size.height, cap = StrokeCap.Round
-        )
-        line(Color.White.copy(alpha = 0.2f), 0f, 1f)
-        line(SunYellow, start, end)
-    }
-}
-
-@Composable
-private fun SunCard(report: WeatherReport) {
-    val current = report.current
-    // Polar day and night have no sunrise or sunset.
-    if (current.sunrise <= 0 || current.sunset <= current.sunrise) return
-    val progress = (report.fetchedAt - current.sunrise).toFloat() / (current.sunset - current.sunrise)
-    WeatherCard(stringResource(R.string.daylight), Modifier.fillMaxWidth()) {
-        SunArc(
-            progress = progress.takeIf { it in 0f..1f },
-            modifier = Modifier.fillMaxWidth().height(110.dp).padding(horizontal = 40.dp)
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            val offset = report.utcOffsetSeconds
-            Text(stringResource(R.string.sunrise, formatTime(current.sunrise, offset, "HH:mm")))
-            Text(stringResource(R.string.sunset, formatTime(current.sunset, offset, "HH:mm")))
-        }
-    }
-}
-
-/** The sun's way across the sky. [progress] is null while the sun is down. */
-@Composable
-private fun SunArc(progress: Float?, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val sunRadius = 9.dp.toPx()
-        val radiusX = size.width / 2 - sunRadius
-        val radiusY = size.height - 2 * sunRadius
-        val center = Offset(size.width / 2, size.height - sunRadius)
-        val topLeft = Offset(center.x - radiusX, center.y - radiusY)
-        val arcSize = Size(radiusX * 2, radiusY * 2)
-        val stroke = 3.dp.toPx()
-
-        drawArc(
-            color = Color.White.copy(alpha = 0.4f),
-            startAngle = 180f,
-            sweepAngle = 180f,
-            useCenter = false,
-            topLeft = topLeft,
-            size = arcSize,
-            style = Stroke(
-                width = stroke,
-                cap = StrokeCap.Round,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(stroke, stroke * 3))
-            )
-        )
-        if (progress != null) {
-            drawArc(
-                color = SunYellow,
-                startAngle = 180f,
-                sweepAngle = 180f * progress,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = stroke, cap = StrokeCap.Round)
-            )
-            val angle = PI * (1 + progress)
-            drawCircle(
-                color = SunYellow,
-                radius = sunRadius,
-                center = Offset(
-                    center.x + radiusX * cos(angle).toFloat(),
-                    center.y + radiusY * sin(angle).toFloat()
-                )
-            )
-        }
-    }
-}
-
-@Composable
-private fun Details(current: CurrentWeather, unit: TemperatureUnit) {
-    val wind = windSpeed(current.windSpeed, unit)
-    val windText = stringResource(
-        if (unit == TemperatureUnit.Fahrenheit) R.string.miles_per_hour
-        else R.string.kilometres_per_hour,
-        wind
-    )
-    val visibility = current.visibilityMeters?.let {
-        if (unit == TemperatureUnit.Fahrenheit) {
-            stringResource(R.string.miles, (it / 1609.34).roundToInt())
-        } else {
-            stringResource(R.string.kilometres, (it / 1000.0).roundToInt())
-        }
-    } ?: stringResource(R.string.not_available)
-
-    Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-        val tile = Modifier.weight(1f).fillMaxHeight()
-        DetailTile(Icons.Rounded.Air, stringResource(R.string.wind), windText, tile)
-        DetailTile(
-            Icons.Rounded.WaterDrop, stringResource(R.string.humidity), "${current.humidity}%", tile
-        )
-    }
-    Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-        val tile = Modifier.weight(1f).fillMaxHeight()
-        DetailTile(Icons.Rounded.Visibility, stringResource(R.string.visibility), visibility, tile)
-        DetailTile(
-            Icons.Rounded.Compress,
-            stringResource(R.string.pressure),
-            stringResource(R.string.hectopascals, current.pressure),
-            tile
+        Text(formatTemperature(day.high, unit), style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(rise))
+        Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        Box(
+            Modifier.padding(top = 4.dp).fillMaxWidth().height(5.dp)
+                .background(if (isSelected) Marigold else Color.Transparent)
         )
     }
 }
 
 @Composable
-private fun DetailTile(icon: ImageVector, label: String, value: String, modifier: Modifier) {
+private fun DayInWords(day: DailyForecast, name: String, unit: TemperatureUnit) {
+    val advice = day.advice()
     Column(
-        modifier = modifier
-            .clip(CardShape)
-            .background(CardColor)
-            .padding(20.dp)
-            .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier.padding(vertical = 20.dp).semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = Muted, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(label, style = MaterialTheme.typography.titleSmall, color = Muted)
+        Text("$name: ${advice.headline()}", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(advice.tip.label()), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = stringResource(
+                R.string.day_details,
+                formatTemperature(day.low, unit), formatTemperature(day.high, unit), day.rainChance
+            ),
+            style = MaterialTheme.typography.bodyLarge
+        )
+    }
+}
+
+@Composable
+private fun Readings(report: WeatherReport, unit: TemperatureUnit) {
+    val current = report.current
+    val isMiles = unit == TemperatureUnit.Fahrenheit
+    Title(stringResource(R.string.right_now))
+    Reading(
+        Icons.Rounded.Air,
+        stringResource(R.string.wind),
+        stringResource(current.windLevel.label()),
+        stringResource(
+            if (isMiles) R.string.miles_per_hour else R.string.kilometres_per_hour,
+            windSpeed(current.windSpeed, unit)
+        )
+    )
+    Reading(
+        Icons.Rounded.WaterDrop,
+        stringResource(R.string.humidity),
+        stringResource(current.humidityLevel.label()),
+        "${current.humidity}%"
+    )
+    current.visibilityLevel?.let { level ->
+        Reading(
+            Icons.Rounded.Visibility,
+            stringResource(R.string.visibility),
+            stringResource(level.label()),
+            visibility(current, isMiles)
+        )
+    }
+    Reading(
+        Icons.Rounded.Compress,
+        stringResource(R.string.pressure),
+        stringResource(current.pressureLevel.label()),
+        stringResource(R.string.hectopascals, current.pressure)
+    )
+    // Polar day and night have no sunrise or sunset.
+    if (current.sunrise > 0 && current.sunset > current.sunrise) {
+        val minutes = (current.sunset - current.sunrise) / 60
+        Reading(
+            Icons.Rounded.WbTwilight,
+            stringResource(R.string.sunrise_and_sunset),
+            stringResource(R.string.daylight_length, minutes / 60, minutes % 60),
+            formatTime(current.sunrise, report.utcOffsetSeconds, "HH:mm") + " – " +
+                formatTime(current.sunset, report.utcOffsetSeconds, "HH:mm")
+        )
+    }
+}
+
+@Composable
+private fun visibility(current: CurrentWeather, isMiles: Boolean): String {
+    val meters = current.visibilityMeters ?: 0
+    return if (isMiles) stringResource(R.string.miles, (meters / 1609.34).roundToInt())
+    else stringResource(R.string.kilometres, (meters / 1000.0).roundToInt())
+}
+
+/** One measurement and what it means. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Reading(icon: ImageVector, name: String, meaning: String, value: String) {
+    HorizontalDivider(color = LocalContentColor.current.copy(alpha = 0.2f))
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp))
+        Spacer(Modifier.width(16.dp))
+        // The value moves to its own line when large text leaves too little room.
+        FlowRow(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.padding(end = 12.dp)) {
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                Text(meaning, style = MaterialTheme.typography.bodyLarge)
+            }
+            Text(value, style = MaterialTheme.typography.titleLarge)
         }
-        Text(value, style = MaterialTheme.typography.headlineSmall)
     }
 }

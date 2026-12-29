@@ -12,11 +12,7 @@
 
     <string name="feels_like">Feels like %1$s</string>
     <string name="next_24_hours">Next 24 hours</string>
-    <string name="next_5_days">Next 5 days</string>
     <string name="today">Today</string>
-    <string name="daylight">Daylight</string>
-    <string name="sunrise">Sunrise %1$s</string>
-    <string name="sunset">Sunset %1$s</string>
     <string name="wind">Wind</string>
     <string name="humidity">Humidity</string>
     <string name="visibility">Visibility</string>
@@ -26,7 +22,6 @@
     <string name="kilometres">%1$d km</string>
     <string name="miles">%1$d mi</string>
     <string name="hectopascals">%1$d hPa</string>
-    <string name="not_available">–</string>
 
     <string name="condition_clear">Clear</string>
     <string name="condition_clouds">Cloudy</string>
@@ -49,4 +44,56 @@
     <string name="error_key_message">The OpenWeatherMap API key is missing, wrong or not active yet. Set weatherApiKey in local.properties and rebuild the app.</string>
     <string name="error_service_title">Weather service unavailable</string>
     <string name="error_service_message">Something went wrong at the weather service. Try again in a few minutes.</string>
+
+    <string name="now">Now</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="next_days">The days ahead</string>
+    <string name="right_now">Right now</string>
+    <string name="moment">%1$s: %2$s, %3$s, %4$d%% chance of rain</string>
+    <string name="moment_rain">%1$s, %2$d%% chance of rain</string>
+    <string name="look_ahead_hint">Slide along the hills to look ahead</string>
+    <string name="back_to_now">Back to now</string>
+    <string name="day_details">%1$s to %2$s, %3$d%% chance of rain</string>
+    <string name="sunrise_and_sunset">Sunrise and sunset</string>
+    <string name="daylight_length">%1$d h %2$d min of daylight</string>
+    <string name="feel_and_note">%1$s and %2$s.</string>
+    <string name="rain_likely">Rain likely around %1$s.</string>
+    <string name="feel_freezing">Freezing</string>
+    <string name="feel_cold">Cold</string>
+    <string name="feel_cool">Cool</string>
+    <string name="feel_mild">Mild</string>
+    <string name="feel_warm">Warm</string>
+    <string name="feel_hot">Hot</string>
+    <string name="note_sunny">sunny</string>
+    <string name="note_clear">clear</string>
+    <string name="note_cloudy">cloudy</string>
+    <string name="note_windy">windy</string>
+    <string name="note_wet">wet</string>
+    <string name="note_stormy">stormy</string>
+    <string name="note_snowy">snowy</string>
+    <string name="note_misty">misty</string>
+    <string name="tip_stay_inside">Stay inside if you can.</string>
+    <string name="tip_wrap_up">Wrap up well and watch your step.</string>
+    <string name="tip_warm_raincoat">Wear a warm, waterproof coat.</string>
+    <string name="tip_raincoat">Wear a raincoat.</string>
+    <string name="tip_umbrella">Take an umbrella.</string>
+    <string name="tip_take_care_on_roads">Take extra care on the road.</string>
+    <string name="tip_warm_coat">Wear a warm coat.</string>
+    <string name="tip_jacket">Take a jacket.</string>
+    <string name="tip_light_layer">Take a light layer.</string>
+    <string name="tip_short_sleeves">Short sleeves are fine.</string>
+    <string name="tip_keep_cool">Drink water and keep cool.</string>
+    <string name="wind_calm">Calm</string>
+    <string name="wind_breezy">A light breeze</string>
+    <string name="wind_windy">Windy</string>
+    <string name="wind_strong">Very strong wind</string>
+    <string name="humidity_dry">Dry air</string>
+    <string name="humidity_comfortable">Comfortable</string>
+    <string name="humidity_humid">Damp air</string>
+    <string name="visibility_poor">Hard to see far</string>
+    <string name="visibility_hazy">A bit hazy</string>
+    <string name="visibility_clear">Clear view</string>
+    <string name="pressure_low">Low, often unsettled</string>
+    <string name="pressure_normal">Normal</string>
+    <string name="pressure_high">High, often settled</string>
 </resources>
